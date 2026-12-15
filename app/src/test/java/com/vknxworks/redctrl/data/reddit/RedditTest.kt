@@ -212,7 +212,7 @@ class RedditTest {
     @Test
     fun redirectListenerTakesTheAnswer() = runBlocking {
         val port = ServerSocket(0).use { it.localPort }
-        val got = async { RedirectListener.await("RedCtrl", "You can go back to RedCtrl now.", port, 10_000) }
+        val got = async { RedirectListener.await("RedCtrl", "You can go back to RedCtrl now.", port, 10_000, back = "intent://signin#Intent;scheme=redctrl;package=x;end") }
         var page = ""
         for (i in 0 until 50) {
             val s = runCatching { Socket(InetAddress.getByName("127.0.0.1"), port) }.getOrNull()
@@ -228,6 +228,8 @@ class RedditTest {
         }
         assertEquals("http://127.0.0.1:$port/authorize_callback?state=s&code=c", got.await())
         assertTrue(page.startsWith("HTTP/1.1 200") && page.contains("You can go back to RedCtrl now."))
+        // The page brings the app back to the front by itself (the token exchange waits for that).
+        assertTrue(page.contains("http-equiv=refresh content=\"0;url=intent://signin#Intent;scheme=redctrl;package=x;end\""))
     }
 
     @Test

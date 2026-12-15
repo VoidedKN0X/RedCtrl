@@ -490,6 +490,9 @@
     <string name="err_tls">Échec de la connexion sécurisée : %1$s</string>
     <string name="err_certificate">problème de certificat</string>
     <string name="err_network">Erreur réseau</string>
+    <string name="err_background_data">Android bloque le réseau de RedCtrl en arrière-plan. Autorisez les données en arrière-plan (et la batterie sans restriction) pour RedCtrl dans les réglages de l\'app, puis réessayez.</string>
+    <string name="app_settings">Réglages de l\'app</string>
+    <string name="signing_in">Connexion…</string>
     <string name="channel_inbox">Boîte de réception</string>
     <string name="channel_inbox_sub">Messages, réponses et mentions</string>
     <string name="notif_mentioned">%1$s vous a mentionné</string>

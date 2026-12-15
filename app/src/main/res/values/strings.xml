@@ -519,6 +519,9 @@
     <string name="err_tls">Secure connection failed: %1$s</string>
     <string name="err_certificate">certificate problem</string>
     <string name="err_network">Network error</string>
+    <string name="err_background_data">Android blocks RedCtrl\'s network in the background. Allow background data (and unrestricted battery) for RedCtrl in its app settings, then try again.</string>
+    <string name="app_settings">App settings</string>
+    <string name="signing_in">Signing in…</string>
     <string name="channel_inbox">Inbox</string>
     <string name="channel_inbox_sub">Messages, replies and mentions</string>
     <string name="notif_mentioned">%1$s mentioned you</string>

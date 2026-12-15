@@ -69,6 +69,7 @@ import com.vknxworks.redctrl.ui.theme.CtrlColors
 import com.vknxworks.redctrl.ui.theme.Gutter
 import com.vknxworks.redctrl.ui.toast
 import kotlinx.coroutines.Job
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 
 private const val APPS_URL = "https://www.reddit.com/prefs/apps"
@@ -163,22 +164,31 @@ fun SetupScreen(first: Boolean = false) {
     }
 }
 
-/** Signing in: Reddit's own page in the browser, the answer comes back to 127.0.0.1:65010 on this phone. */
-class SignInModel(private val c: AppContainer, private val app: String, private val done: String) : ViewModel() {
+/**
+ * Signing in: Reddit's own page in the browser, the answer comes back to 127.0.0.1:65010 on this phone. The
+ * answer arrives while the browser is in front, and Android 15+ (and many phone makers) block the network of
+ * apps in the background, so the code is kept and swapped for tokens only once RedCtrl is in front again (the
+ * answer page brings it there); a network failure is tried once more.
+ */
+class SignInModel(private val c: AppContainer, private val app: String, private val done: String, private val back: String) : ViewModel() {
     val state = Reddit.newState()
     val clientId = c.reddit.clientId()
     val url = c.reddit.authorizeUrl(clientId, state)
     var status by mutableStateOf<String?>(null)
     var waiting by mutableStateOf(true)
     var signedIn by mutableStateOf<String?>(null)
+    var busy by mutableStateOf(false)
+    /** The code Reddit sent, waiting for the app to be in front. */
+    var pendingCode by mutableStateOf<String?>(null)
+        private set
     private var finishing = false
     private var listener: Job? = null
 
     fun listen(onProblem: (Throwable) -> Unit) {
         if (listener != null) return
         listener = viewModelScope.launch {
-            runCatching { RedirectListener.await(app, done) }
-                .onSuccess { finish(it, onProblem) }
+            runCatching { RedirectListener.await(app, done, back = back) }
+                .onSuccess { take(it, onProblem) }
                 .onFailure {
                     waiting = false
                     if (it is Problem) onProblem(it)
@@ -186,28 +196,43 @@ class SignInModel(private val c: AppContainer, private val app: String, private 
         }
     }
 
-    fun finish(addr: String, onProblem: (Throwable) -> Unit) {
+    /** Keeps the code from [addr] (the redirect, or an address pasted by hand). */
+    fun take(addr: String, onProblem: (Throwable) -> Unit) {
         if (finishing) return
-        val code = try {
-            Reddit.parseRedirect(addr, state)
+        try {
+            pendingCode = Reddit.parseRedirect(addr, state)
+            listener?.cancel()
+            waiting = false
         } catch (e: Throwable) {
             onProblem(e)
-            return
         }
+    }
+
+    /** Swaps the kept code for tokens; only called while the app is in front. */
+    fun exchange(onProblem: (Throwable) -> Unit) {
+        val code = pendingCode ?: return
+        if (finishing) return
         finishing = true
-        listener?.cancel()
+        busy = true
         viewModelScope.launch {
-            runCatching { c.reddit.finishSignIn(clientId, code) }
-                .onSuccess { a ->
-                    c.appScope.launch { c.settings.update { it.copy(clientId = a.clientId) } }
-                    InboxChecks.apply(c.context, c)
-                    c.refreshUnread(true)
-                    signedIn = a.username
-                }
-                .onFailure {
-                    finishing = false
-                    onProblem(it)
-                }
+            var r = runCatching { c.reddit.finishSignIn(clientId, code) }
+            if (r.exceptionOrNull() is Problem.Network) {
+                kotlinx.coroutines.delay(1500)
+                r = runCatching { c.reddit.finishSignIn(clientId, code) }
+            }
+            busy = false
+            r.onSuccess { a ->
+                pendingCode = null
+                c.appScope.launch { c.settings.update { it.copy(clientId = a.clientId) } }
+                InboxChecks.apply(c.context, c)
+                c.refreshUnread(true)
+                signedIn = a.username
+            }.onFailure {
+                finishing = false
+                // A network failure keeps the code: "Try again" uses it (Reddit's codes last a few minutes).
+                if (it !is Problem.Network) pendingCode = null
+                onProblem(it)
+            }
         }
     }
 }
@@ -221,7 +246,13 @@ fun SignInScreen() {
         SetupScreen()
         return
     }
-    val m: SignInModel = viewModel { SignInModel(c, "RedCtrl", context.getString(R.string.go_back_to_app, "RedCtrl")) }
+    val back = "intent://signin#Intent;scheme=redctrl;package=${context.packageName};end"
+    val m: SignInModel = viewModel { SignInModel(c, "RedCtrl", context.getString(R.string.go_back_to_app, "RedCtrl"), back) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    // The code is swapped for tokens only while RedCtrl is in front (Android blocks background network).
+    LaunchedEffect(m.pendingCode) {
+        if (m.pendingCode != null) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { m.exchange { e -> m.status = humanize(context, e) } }
+    }
     var paste by rememberSaveable { mutableStateOf("") }
     val onProblem: (Throwable) -> Unit = { m.status = humanize(context, it) }
     LaunchedEffect(Unit) {
@@ -241,15 +272,23 @@ fun SignInScreen() {
                 if (m.waiting) CircularProgressIndicator(Modifier.size(32.dp), color = CtrlColors.AccentText, strokeWidth = 3.dp)
                 Text(stringResource(R.string.sign_in_on_reddit), style = MaterialTheme.typography.headlineSmall, color = CtrlColors.Text)
                 Text(m.status ?: stringResource(R.string.sign_in_browser_note), style = MaterialTheme.typography.bodyMedium, color = if (m.status != null) CtrlColors.Error else CtrlColors.Muted)
-                CtrlButton(stringResource(R.string.open_page_again), icon = Icons.Outlined.Language, onClick = { openUrl(context, m.url) })
+                if (m.busy) Text(stringResource(R.string.signing_in), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Text)
+                if (m.pendingCode != null && !m.busy) {
+                    CtrlButton(stringResource(R.string.retry), onClick = { m.exchange(onProblem) })
+                    if (com.vknxworks.redctrl.ui.networkBlocked(context)) {
+                        TextButton(onClick = { com.vknxworks.redctrl.ui.openAppSettings(context) }) { Text(stringResource(R.string.app_settings), color = CtrlColors.AccentText) }
+                    }
+                } else {
+                    CtrlButton(stringResource(R.string.open_page_again), icon = Icons.Outlined.Language, onClick = { openUrl(context, m.url) })
+                }
             }
             Group(stringResource(R.string.didnt_come_back), footer = stringResource(R.string.paste_address_note)) {
                 CtrlTextField(
                     paste, { paste = it }, singleLine = true,
                     label = { Text(stringResource(R.string.address_sent_to)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = { m.finish(paste.trim(), onProblem) }),
-                    trailingIcon = { TextButton(onClick = { m.finish(paste.trim(), onProblem) }) { Text(stringResource(R.string.sign_in), color = CtrlColors.AccentText) } },
+                    keyboardActions = KeyboardActions(onGo = { m.take(paste.trim(), onProblem) }),
+                    trailingIcon = { TextButton(onClick = { m.take(paste.trim(), onProblem) }) { Text(stringResource(R.string.sign_in), color = CtrlColors.AccentText) } },
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
                 )
             }

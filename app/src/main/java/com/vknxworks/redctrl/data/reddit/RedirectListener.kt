@@ -16,13 +16,21 @@ import kotlin.coroutines.resume
  * answers with says to go back to the app. Cancelling the coroutine closes the socket.
  */
 object RedirectListener {
-    private fun page(app: String, msg: String) =
+    /**
+     * The page the browser shows. With [back] (an intent: address for this app), it also brings the app to the
+     * front by itself and has a button for it: the sign-in finishes there, in the foreground, where Android lets
+     * the app use the network.
+     */
+    private fun page(app: String, msg: String, back: String?) =
         "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>$app</title>" +
+            (if (back != null) "<meta http-equiv=refresh content=\"0;url=$back\">" else "") +
             "<body style='font-family:sans-serif;background:#120a10;color:#f6e9f2;display:flex;align-items:center;justify-content:center;height:90vh;text-align:center'>" +
-            "<div><h2>$app</h2><p>$msg</p></div>"
+            "<div><h2>$app</h2><p>$msg</p>" +
+            (if (back != null) "<p><a href=\"$back\" style='display:inline-block;padding:12px 22px;border-radius:24px;background:#f06cd8;color:#120a10;text-decoration:none;font-weight:600'>$app</a></p>" else "") +
+            "</div>"
 
     /** The redirect address; throws [Problem.PortInUse] or [Problem.TookTooLong]. */
-    suspend fun await(app: String, doneMessage: String, port: Int = Reddit.REDIRECT_PORT, timeoutMs: Long = 600_000): String = withContext(Dispatchers.IO) {
+    suspend fun await(app: String, doneMessage: String, port: Int = Reddit.REDIRECT_PORT, timeoutMs: Long = 600_000, back: String? = null): String = withContext(Dispatchers.IO) {
         val server = try {
             ServerSocket(port, 4, InetAddress.getByName("127.0.0.1")).apply { reuseAddress = true }
         } catch (e: IOException) {
@@ -45,7 +53,7 @@ object RedirectListener {
                                 if (!path.startsWith("/authorize_callback")) {
                                     out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
                                 } else {
-                                    val body = page(app, doneMessage).toByteArray(Charsets.UTF_8)
+                                    val body = page(app, doneMessage, back).toByteArray(Charsets.UTF_8)
                                     out.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
                                     out.write(body)
                                     out.flush()

@@ -61,6 +61,11 @@ class MainActivity : ComponentActivity() {
         }
         if (intent.action == Intent.ACTION_VIEW) {
             val uri = intent.data ?: return
+            // The sign-in answer page bringing RedCtrl back to the front: nothing to open.
+            if (uri.scheme == "redctrl") {
+                intent.action = null
+                return
+            }
             // Once only, also after the activity is recreated.
             intent.action = null
             OpenRequests.pending.value = uri.toString()

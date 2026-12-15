@@ -4,6 +4,12 @@ What changed in each RedCtrl release. Every release on the [Releases page](https
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.1 (2026-12-15)
+
+### Fixed
+- **Signing in on phones that block background data.** Reddit's answer reaches RedCtrl while your browser is in front, and Android 15+ (and many phone makers) cut the network of apps in the background, so the sign-in could fail with "Can't reach Reddit". RedCtrl now keeps the answer, the page brings RedCtrl back to the front, and the sign-in finishes there; a network hiccup is tried once more, and **Retry** keeps the answer.
+- When Android blocks RedCtrl's network in the background, the message says so and the sign-in screen has a button to RedCtrl's app settings (allow background data there).
+
 ## v0.1.0 (2026-12-15)
 
 The first Android version of RedCtrl, the Ctrl series' unofficial Reddit client (until now only on Linux phones).

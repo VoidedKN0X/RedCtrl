@@ -59,7 +59,7 @@ fun humanize(context: Context, e: Throwable): String {
         is Problem.PortInUse -> s(R.string.err_port_in_use)
         is Problem.TookTooLong -> s(R.string.err_took_too_long)
         is Problem.UploadFailed -> s(R.string.err_upload_failed, e.status)
-        is Problem.Network -> when (e.kind) {
+        is Problem.Network -> if (networkBlocked(context)) s(R.string.err_background_data) else when (e.kind) {
             NetKind.OFFLINE -> s(R.string.err_offline)
             NetKind.REFUSED -> s(R.string.err_refused_conn)
             NetKind.TIMEOUT -> s(R.string.err_timeout)
@@ -202,4 +202,22 @@ object Fmt {
     fun members(context: Context, n: Long) = plural(context, R.string.n_member, R.string.n_members, n)
     fun comments(context: Context, n: Long) = plural(context, R.string.n_comment, R.string.n_comments, n)
     fun points(context: Context, n: Long) = plural(context, R.string.n_point, R.string.n_points, n)
+}
+
+/**
+ * Android's data saver (or the phone maker's background-data switch) blocks RedCtrl's network while it's not in
+ * front. True when that is so right now.
+ */
+fun networkBlocked(context: Context): Boolean = runCatching {
+    val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+    cm.restrictBackgroundStatus == android.net.ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED ||
+        @Suppress("DEPRECATION") (cm.activeNetworkInfo?.detailedState == android.net.NetworkInfo.DetailedState.BLOCKED)
+}.getOrDefault(false)
+
+/** RedCtrl's page in Android's settings (Mobile data → Background data, battery). */
+fun openAppSettings(context: Context) {
+    runCatching {
+        AppLock.expectReturn()
+        context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 }

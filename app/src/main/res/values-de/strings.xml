@@ -490,6 +490,9 @@
     <string name="err_tls">Sichere Verbindung fehlgeschlagen: %1$s</string>
     <string name="err_certificate">Zertifikatsproblem</string>
     <string name="err_network">Netzwerkfehler</string>
+    <string name="err_background_data">Android blockiert das Netzwerk von RedCtrl im Hintergrund. Erlaube Hintergrunddaten (und uneingeschränkten Akku) für RedCtrl in den App-Einstellungen und versuche es erneut.</string>
+    <string name="app_settings">App-Einstellungen</string>
+    <string name="signing_in">Anmelden…</string>
     <string name="channel_inbox">Posteingang</string>
     <string name="channel_inbox_sub">Nachrichten, Antworten und Erwähnungen</string>
     <string name="notif_mentioned">%1$s hat dich erwähnt</string>

@@ -486,6 +486,9 @@
     <string name="err_tls">Beveiligde verbinding mislukt: %1$s</string>
     <string name="err_certificate">certificaatprobleem</string>
     <string name="err_network">Netwerkfout</string>
+    <string name="err_background_data">Android blokkeert het netwerk van RedCtrl op de achtergrond. Sta achtergronddata (en onbeperkte batterij) toe voor RedCtrl in de app-instellingen en probeer het opnieuw.</string>
+    <string name="app_settings">App-instellingen</string>
+    <string name="signing_in">Inloggen…</string>
     <string name="channel_inbox">Inbox</string>
     <string name="channel_inbox_sub">Berichten, reacties en vermeldingen</string>
     <string name="notif_mentioned">%1$s heeft je vermeld</string>

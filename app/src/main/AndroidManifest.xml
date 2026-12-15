@@ -56,6 +56,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="reddit" />
             </intent-filter>
+            <!-- The sign-in answer page brings RedCtrl back to the front (an intent: link naming this app), so the
+                 sign-in finishes in the foreground, where Android lets it use the network. Opens nothing. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="redctrl" android:host="signin" />
+            </intent-filter>
             <!-- reddit.com and redd.it web links. Not verified (RedCtrl isn't Reddit): they open here only after
                  you allow it in Android's "Open by default" settings (Settings → Links in the app). -->
             <intent-filter>
