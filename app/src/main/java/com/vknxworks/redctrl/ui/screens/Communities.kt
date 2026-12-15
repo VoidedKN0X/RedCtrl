@@ -151,7 +151,7 @@ fun SubredditScreen(nameIn: String, sortIn: String?) {
         ScreenTopBar("r/$name") {
             if (!special) {
                 CtrlSquareButton(Icons.Outlined.Search, stringResource(R.string.search_community), onClick = { nav.navigate(SearchRoute(null, name)) })
-                CtrlSquareButton(Icons.Outlined.Add, stringResource(R.string.create_post), onClick = { nav.navigate(SubmitRoute(name)) })
+                CtrlSquareButton(Icons.Outlined.Add, stringResource(R.string.create_post), onClick = { if (!actions.needAccount()) nav.navigate(SubmitRoute(name)) })
             }
             CtrlSquareButton(Icons.Outlined.MoreVert, stringResource(R.string.more), onClick = {
                 val a = mutableListOf<SheetAction>()

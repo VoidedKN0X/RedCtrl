@@ -117,8 +117,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun TabTop(title: String) {
     val nav = LocalNavigator.current
+    val actions = rememberActions()
     TabTitle(title, Modifier.statusBarsPadding()) {
-        CtrlSquareButton(Icons.Outlined.Add, stringResource(R.string.create_post), onClick = { nav.navigate(SubmitRoute()) })
+        // Posting needs an account: without one, offer to sign in instead of an editor that can't post.
+        CtrlSquareButton(Icons.Outlined.Add, stringResource(R.string.create_post), onClick = { if (!actions.needAccount()) nav.navigate(SubmitRoute()) })
         CtrlSquareButton(Icons.Outlined.Search, stringResource(R.string.search), onClick = { nav.navigate(SearchRoute()) })
     }
 }
@@ -163,6 +165,7 @@ fun HomeScreen() {
                     feed = it
                     reload()
                 }
+                Spacer(Modifier.width(8.dp))
                 SortButton(sort, withBest = true) { n ->
                     by = n.by
                     t = n.t

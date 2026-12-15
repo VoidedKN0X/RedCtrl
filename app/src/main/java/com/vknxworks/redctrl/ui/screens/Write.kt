@@ -365,7 +365,7 @@ fun SubmitScreen(subIn: String?) {
                     })
                 }
             }
-            Group(modifier = Modifier.padding(horizontal = 0.dp)) {
+            Group(gutter = 0.dp) {
                 if (flairs.isNotEmpty()) {
                     GroupRow(stringResource(R.string.flair), flair?.text ?: stringResource(R.string.none), icon = Icons.Outlined.LocalOffer, showChevron = true, onClick = {
                         o.choose(context.getString(R.string.flair), listOf("" to context.getString(R.string.none)) + flairs.map { it.id to it.text }, flair?.id ?: "") { id -> flair = flairs.firstOrNull { it.id == id } }

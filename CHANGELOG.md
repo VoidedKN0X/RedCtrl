@@ -4,6 +4,19 @@ What changed in each RedCtrl release. Every release on the [Releases page](https
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.2 (2026-12-15)
+
+### Fixed
+- **Links and notifications opened while Android had closed RedCtrl in the background now open what they point at** (RedCtrl used to come back on its last screen).
+- **Create a post** without an account offers to sign in, instead of an editor that can't post.
+- A quick double tap on Back (or Back while a screen is still closing) no longer leaves an empty screen.
+- **Sideways**, the screens keep clear of the navigation buttons and the camera cutout.
+- With large text or display size, the tab bar no longer squeezes a tab out of sight (the label of the current tab gives way), the stat tiles on the You page shrink a long word or date instead of cutting it, and the feed chips keep a gap before the sort button.
+- The switches in the post editor line up with the fields above them.
+
+### Changed
+- The floating tab bar sits 16 dp lower, closer to the bottom edge, as in every Ctrl app.
+
 ## v0.1.1 (2026-12-15)
 
 ### Fixed

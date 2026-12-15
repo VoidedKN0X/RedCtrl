@@ -26,6 +26,8 @@ import com.vknxworks.redctrl.ui.nav.OpenRequests
 import com.vknxworks.redctrl.ui.theme.RedCtrlTheme
 import kotlinx.coroutines.launch
 
+private const val KEY_HANDLED = "handled_intents"
+
 class MainActivity : ComponentActivity() {
 
     override fun onResume() {
@@ -34,6 +36,22 @@ class MainActivity : ComponentActivity() {
         val c = container
         AppLock.onMainScreenShown(c.vault.enabled, c.settings.settings.value.lockTimeout.millis)
         c.refreshUnread()
+    }
+
+    /**
+     * The intents already taken, kept across process death: Android brings back a task whose process was killed
+     * with the intent that reopened it (a link tapped in another app, a notification) as the activity's own, so it
+     * must open, while an intent already taken, handed back again after a restart, must not open twice.
+     */
+    private var handled: List<String> = emptyList()
+
+    private fun intentKey(i: Intent): String = listOf(
+        i.action, i.dataString, i.type, i.getStringExtra(Intent.EXTRA_TEXT), i.getStringExtra(InboxChecks.EXTRA_OPEN),
+    ).joinToString("|")
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_HANDLED, ArrayList(handled))
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -48,6 +66,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun take(intent: Intent?) {
         if (intent == null) return
+        handled = (handled - intentKey(intent) + intentKey(intent)).takeLast(10)
         if (BuildConfig.DEBUG) {
             intent.getStringExtra("redctrl_api")?.let { api ->
                 val c = container
@@ -78,7 +97,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) take(intent)
+        handled = savedInstanceState?.getStringArrayList(KEY_HANDLED).orEmpty()
+        if (savedInstanceState == null || intentKey(intent) !in handled) take(intent)
         enableEdgeToEdge()
         val c = container
         c.applyBackground()

@@ -176,9 +176,11 @@ fun Group(
     title: String? = null,
     modifier: Modifier = Modifier,
     footer: String? = null,
+    /** The side margin: none inside a screen that already has its own (the post editor). */
+    gutter: androidx.compose.ui.unit.Dp = Gutter,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 10.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 10.dp)) {
         if (title != null) SectionLabel(title, Modifier.padding(start = 16.dp, bottom = 8.dp))
         Column(
             Modifier
