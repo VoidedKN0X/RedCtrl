@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -175,7 +176,7 @@ fun SubredditScreen(nameIn: String, sortIn: String?) {
                     val a = about
                     when {
                         a != null -> {
-                            if (a.nsfw && !s.showNsfw) MessageView(Icons.Outlined.Block, stringResource(R.string.community_nsfw), stringResource(R.string.community_nsfw_body), Modifier.height(260.dp))
+                            if (a.nsfw && !s.showNsfw) MessageView(Icons.Outlined.Block, stringResource(R.string.community_nsfw), stringResource(R.string.community_nsfw_body), Modifier.heightIn(min = 260.dp))
                             SubHeader(a, true)
                         }
                         aboutError != null -> Text(aboutError ?: "", style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = Gutter))

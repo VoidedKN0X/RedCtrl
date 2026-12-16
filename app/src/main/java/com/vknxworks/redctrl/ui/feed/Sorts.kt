@@ -109,7 +109,7 @@ fun <T> Chips(options: List<Pair<T, String>>, selected: T, modifier: Modifier = 
                 label,
                 style = MaterialTheme.typography.labelLarge,
                 color = if (on) PulseColors.TabInk else CtrlColors.Text,
-                maxLines = 1,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) PulseColors.TabFill else CtrlColors.Raised)
                     .clickable { onSelect(v) }.padding(horizontal = 14.dp, vertical = 9.dp),
             )

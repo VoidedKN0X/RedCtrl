@@ -186,7 +186,7 @@ fun ByLine(p: Post, ctx: Ctx) {
         }
         var tail = Fmt.shortAgo(context, p.created)
         if (p.edited) tail += " · " + stringResource(R.string.edited)
-        Text("· $tail", style = MaterialTheme.typography.labelMedium, color = CtrlColors.Muted, maxLines = 1)
+        Text("· $tail", style = MaterialTheme.typography.labelMedium, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (p.stickied) Icon(Icons.Outlined.PushPin, stringResource(R.string.pinned), Modifier.size(14.dp), tint = CtrlColors.AccentText)
         if (p.locked) Icon(Icons.Outlined.Lock, stringResource(R.string.locked), Modifier.size(14.dp), tint = CtrlColors.Muted)
     }
