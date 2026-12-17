@@ -92,7 +92,25 @@ fun interface Transport {
 
 /** The phone's own HTTP stack (HttpURLConnection, gzip by itself). At most [maxBytes] of an answer are read. */
 class HttpTransport(private val maxBytes: Int = 16 * 1024 * 1024) : Transport {
+    /**
+     * A request that carries your token (an Authorization header) never follows a redirect to another host: the
+     * phone's HTTP stack would send the token along. Redirects within the same host over HTTPS are followed here by
+     * hand; one to anywhere else comes back as it is (a 3xx answer), so the token stays with Reddit.
+     */
     override fun send(req: Req): Resp {
+        val credentialed = req.headers.keys.any { it.equals("Authorization", ignoreCase = true) }
+        if (!credentialed || !req.followRedirects) return sendOnce(req)
+        var cur = req.copy(followRedirects = false)
+        repeat(5) {
+            val resp = sendOnce(cur)
+            val next = Redirects.sameHostTarget(cur.url, resp.status, resp.header("location")) ?: return resp
+            // 303 (and 301/302 after a POST, as browsers do) turn into a GET without the body.
+            cur = if (resp.status == 303 || (resp.status in 301..302 && cur.method == "POST")) cur.copy(method = "GET", url = next, body = null, contentType = null) else cur.copy(url = next)
+        }
+        return sendOnce(cur)
+    }
+
+    private fun sendOnce(req: Req): Resp {
         val c = URL(req.url).openConnection() as HttpURLConnection
         try {
             c.requestMethod = req.method
@@ -127,6 +145,21 @@ class HttpTransport(private val maxBytes: Int = 16 * 1024 * 1024) : Transport {
             if (out.size() > max) throw IOException("answer too big")
         }
         return out.toByteArray()
+    }
+}
+
+/** Where a redirect may be followed with credentials: only to the same host, over HTTPS. */
+object Redirects {
+    fun sameHostTarget(from: String, status: Int, location: String?): String? {
+        if (status !in setOf(301, 302, 303, 307, 308) || location.isNullOrBlank()) return null
+        return try {
+            val a = java.net.URI(from)
+            val b = a.resolve(location.trim())
+            val port = { u: java.net.URI -> if (u.port == -1) 443 else u.port }
+            if (b.scheme.equals("https", true) && a.scheme.equals("https", true) && b.host != null && b.host.equals(a.host, true) && port(a) == port(b)) b.toString() else null
+        } catch (e: Exception) {
+            null
+        }
     }
 }
 

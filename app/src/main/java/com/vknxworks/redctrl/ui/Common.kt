@@ -79,7 +79,7 @@ fun plural(context: Context, @StringRes one: Int, @StringRes other: Int, n: Long
 
 /** Copies [text] and says so. */
 fun copy(context: Context, text: String) {
-    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("RedCtrl", text))
+    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("RedCtrl", text).apply { description.extras = android.os.PersistableBundle().apply { putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true) } })
     toast(context, R.string.copied)
 }
 

@@ -470,7 +470,11 @@ fun CtrlBottomBar(
     val haptics = LocalHapticFeedback.current
     val shape = CtrlShapes.Card
     // Pulse: a floating pill only as wide as its tabs, centred, translucent, with a soft shadow.
-    Box(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        // What is left for the selected tab's name: the bar's width less its padding, the other tabs and this tab's icon.
+        val labelStyle = MaterialTheme.typography.labelLarge
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labelRoom = constraints.maxWidth - with(androidx.compose.ui.platform.LocalDensity.current) { (12 + (items.size - 1) * 50 + 36 + 20 + 14).dp.roundToPx() }
         Row(
             Modifier
                 .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
@@ -521,12 +525,14 @@ fun CtrlBottomBar(
                     }
                     // The label only when it fits whole (a cut-off "Vi…" helps nobody); the tab keeps its name for
                     // TalkBack either way.
-                    var labelFits by remember(item.label) { mutableStateOf(true) }
+                    // Measured each time, never remembered: a name that didn't fit once (while the bar was still settling) isn't lost.
+                    val labelFits = !selected || measurer.measure(item.label, labelStyle, maxLines = 1, softWrap = false).size.width <= labelRoom
                     if (selected && labelFits) {
-                        Spacer(Modifier.width(8.dp))
+                        // A count on the icon reaches past it: the name starts clear of it.
+                        Spacer(Modifier.width(if (item.badge > 0) 14.dp else 8.dp))
                         Text(
                             item.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, softWrap = false,
-                            overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                            overflow = TextOverflow.Clip,
                         )
                     }
                 }

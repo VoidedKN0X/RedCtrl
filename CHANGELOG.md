@@ -4,6 +4,20 @@ What changed in each RedCtrl release. Every release on the [Releases page](https
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.1.3 (2026-12-18)
+
+### Security
+- Requests that carry your Reddit sign-in only follow a redirect within the same host over HTTPS; one to anywhere else isn't followed, so your token stays with Reddit.
+- Copied text is marked sensitive, so Android shows no preview of it.
+- The keyboard is asked not to learn from what you type in RedCtrl. Words it already knows are still suggested.
+- A library used for video (Guava) is updated to a release without a known flaw; RedCtrl was not affected by it.
+- Releases are signed with APK Signature Scheme v3 as well as v2, with the same key: updates install as before.
+
+### Fixed
+- The current tab always shows its name when there is room for it, and starts clear of an unread count.
+- Stat tiles no longer break a word in two with large text, and tiles next to each other are the same height.
+- A switch's explanation is never cut short; sideways, the tab names keep clear of the screen's edge; single-line texts end in an ellipsis or shrink instead of being cut off.
+
 ## v0.1.2 (2026-12-15)
 
 ### Fixed
